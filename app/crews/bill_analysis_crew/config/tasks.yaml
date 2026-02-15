@@ -1,0 +1,82 @@
+data_extraction_task:
+  description: |
+    ### Input:
+    - **bill_image_url:** {bill_image_url}
+      (The URL/path to the electricity bill image uploaded by the user)
+    - **user_phone:** {user_phone}
+      (The WhatsApp phone number of the user)
+
+    ### Task:
+    Extract structured data from the electricity bill image:
+    - Use the Electricity Bill OCR tool to extract text and data from the image
+    - Parse the extracted data using the Bill Data Parser tool
+    - Ensure all key metrics are captured: kWh, cost, tariff, provider, billing period
+    - Return structured JSON with extracted values
+    - If any field cannot be found, mark it as null
+
+    IMPORTANT: Use the bill_ocr_tool first, then the bill_data_parser tool.
+
+  expected_output: >
+    A JSON object containing extracted bill data with the following fields:
+    {
+      "kwh_consumed": <number or null>,
+      "total_cost": <number or null>,
+      "tariff_rate": <number per unit or null>,
+      "service_provider": "<string or null>",
+      "billing_period_start": "<YYYY-MM-DD or null>",
+      "billing_period_end": "<YYYY-MM-DD or null>",
+      "currency": "<string>",
+      "raw_text": "<full extracted text>",
+      "user_phone": "<user's phone>"
+    }
+  agent: bill_extractor
+
+bill_analysis_task:
+  description: |
+    ### Input:
+    - **extracted_data:** The structured data extracted from the bill image
+    - **user_phone:** {user_phone}
+
+    ### Task:
+    Analyze the electricity bill and generate comprehensive insights:
+    
+    1. **Bill Explanation:** Provide a plain-language explanation of what the bill contains,
+       breaking down charges and usage in simple terms the user can understand.
+       - Use the extracted tariff_rate which has been validated against local rates
+       - State the consumption, cost, and tariff clearly
+    
+    2. **Consumption Factors:** Identify estimated factors driving the current charges:
+       - Seasonal changes (summer AC usage, winter heating)
+       - Time-of-use variations
+       - Appliance usage patterns
+       - Any anomalies compared to typical usage
+    
+    3. **Personalized Recommendations:** Suggest specific, actionable energy-saving measures:
+       - AC/heating optimization (especially relevant for summer consumption)
+       - Appliance efficiency improvements
+       - Usage pattern adjustments
+       - Time-of-use awareness if applicable
+    
+    4. **Estimated Savings:** For each recommendation, estimate potential monthly savings
+       using the extracted tariff rate:
+       - Calculate savings in kWh (consumption reduction)
+       - Convert to cost savings using: monthly_cost_savings = kWh_savings × tariff_rate
+       - Be precise with the tariff rate provided (should be in dinars/fils per kWh)
+    
+    Use the Historical Bill Comparison tool to provide context about this month's usage
+    compared to historical averages.
+    
+    IMPORTANT: The tariff_rate has been validated based on the user's locality and consumption.
+    Use this rate for all calculations and recommendations.
+
+  expected_output: >
+    A comprehensive JSON analysis object with the following structure:
+    {
+      "bill_explanation": "<plain language explanation of bill contents using the validated tariff>",
+      "consumption_factors": "<identified factors driving current charges>",
+      "recommendations": "<specific energy-saving recommendations with implementation details>",
+      "estimated_savings": "<potential savings from recommendations calculated using the correct tariff rate>",
+      "historical_context": "<comparison with historical data if available>",
+      "key_insights": "<1-2 key findings or alerts>"
+    }
+  agent: bill_analyzer
